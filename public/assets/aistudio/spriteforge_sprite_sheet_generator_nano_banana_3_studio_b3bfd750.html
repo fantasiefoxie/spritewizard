@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpriteForge — Sprite Sheet Generator & Nano Banana 3 Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0e14;
+      color: #e5e7eb;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .checkerboard {
+      background-color: #181c24;
+      background-image:
+        linear-gradient(45deg, #242a36 25%, transparent 25%),
+        linear-gradient(-45deg, #242a36 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #242a36 75%),
+        linear-gradient(-45deg, transparent 75%, #242a36 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f131b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3344;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d485f;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0d1118]/95 backdrop-blur px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="grid-2x2" class="w-4 h-4 text-slate-950 stroke-[2.5]"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-white leading-tight">SpriteForge</h1>
+          <p class="text-[11px] text-slate-400 leading-tight">Sprite Sheet Builder &amp; Nano Banana 3 Workflow</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <nav class="flex items-center bg-slate-900/90 border border-slate-800 rounded-lg p-0.5 text-xs font-medium" aria-label="Workspace views">
+        <button id="tabBtnStudio" type="button" class="px-3 py-1.5 rounded-md transition bg-indigo-600 text-white flex items-center gap-1.5">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Sheet Editor</span>
+        </button>
+        <button id="tabBtnNano" type="button" class="px-3 py-1.5 rounded-md transition text-slate-300 hover:text-white flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Nano Banana 3</span>
+        </button>
+      </nav>
+
+      <!-- Quick Export Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btnDownloadPng" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export PNG</span>
+        </button>
+        <button id="btnDownloadJson" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
+          <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+          <span>Atlas JSON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4">
+    <!-- VIEW 1: SHEET EDITOR -->
+    <div id="viewStudio" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left Column: Import, Slice & Packing Controls -->
+      <section class="lg:col-span-4 xl:col-span-3 space-y-4">
+        <!-- Import Dropzone -->
+        <div class="bg-[#111622] border border-slate-800/90 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-400"></i>
+              Import Images
+            </h2>
+            <div class="flex items-center gap-1">
+              <button id="btnLoadDemoRunner" type="button" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Runner</button>
+              <button id="btnLoadDemoSlime" type="button" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Slime</button>
+            </div>
+          </div>
+
+          <div id="dropZone" class="border-2 border-dashed border-slate-700/90 hover:border-indigo-500/80 rounded-lg p-4 text-center cursor-pointer transition bg-slate-900/40">
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" />
+            <i data-lucide="image-plus" class="w-6 h-6 mx-auto text-indigo-400 mb-1.5"></i>
+            <p class="text-xs font-medium text-slate-200">Drop PNG/WebP frames or a grid sheet</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Click to browse · Supports multiple files</p>
+          </div>
+
+          <!-- Import Behavior Toggle -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-1 rounded-lg border border-slate-800 text-[11px]">
+            <button id="importModeFrames" type="button" class="py-1.5 rounded-md font-medium bg-indigo-600 text-white transition">Add as Frames</button>
+            <button id="importModeGrid" type="button" class="py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition">Slice as Grid</button>
+          </div>
+
+          <!-- Grid Slicer Controls (shown when Slice as Grid is active or a source sheet is loaded) -->
+          <div id="gridSlicerPanel" class="hidden space-y-2.5 pt-2 border-t border-slate-800/80">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="text-[11px] text-slate-400">Columns</span>
+                <input id="sliceCols" type="number" min="1" max="32" value="4" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </label>
+              <label class="block">
+                <span class="text-[11px] text-slate-400">Rows</span>
+                <input id="sliceRows" type="number" min="1" max="32" value="1" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="text-[11px] text-slate-400">Outer Margin (px)</span>
+                <input id="sliceMargin" type="number" min="0" max="256" value="0" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </label>
+              <label class="block">
+                <span class="text-[11px] text-slate-400">Cell Gutter (px)</span>
+                <input id="sliceGutter" type="number" min="0" max="128" value="0" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </label>
+            </div>
+            <button id="btnReslice" type="button" class="w-full py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed">
+              Re-Slice Current Grid Image
+            </button>
+          </div>
+        </div>
+
+        <!-- Cleanup & Alignment -->
+        <div class="bg-[#111622] border border-slate-800/90 rounded-xl p-3.5 space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+            Cleanup &amp; Alignment
+          </h2>
+
+          <!-- Background Removal -->
+          <div class="space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-xs text-slate-200">Remove Solid Background</span>
+              <input id="chkRemoveBg" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-500 focus:ring-indigo-500" />
+            </label>
+            <div id="bgRemoveControls" class="hidden space-y-2 pl-2 border-l-2 border-slate-800">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <input id="chkAutoCorner" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+                  <span>Auto-pick corner</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input id="bgColorPicker" type="color" value="#00ff00" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer" title="Key color" />
+                  <span id="bgColorHex" class="text-[11px] font-mono-code text-slate-400">#00ff00</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Color Tolerance</span>
+                  <span id="bgToleranceVal" class="font-mono-code text-slate-200">32</span>
+                </div>
+                <input id="bgTolerance" type="range" min="1" max="140" value="32" class="w-full accent-indigo-500" />
+              </div>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                <input id="chkFloodFill" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+                <span>Edge flood-fill only (preserves interior colors)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800/80 pt-2.5 space-y-2.5">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-xs text-slate-200">Auto-Trim Transparent Borders</span>
+              <input id="chkAutoTrim" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+            </label>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="text-[11px] text-slate-400">Anchor Align</span>
+                <select id="selAnchor" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="bottom-center" selected>Bottom Center</option>
+                  <option value="center">Center</option>
+                  <option value="top-left">Top Left</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="text-[11px] text-slate-400">Scaling Filter</span>
+                <select id="selScaling" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="pixel" selected>Crisp Pixel</option>
+                  <option value="smooth">Smooth</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sheet Packing & Atlas Format -->
+        <div class="bg-[#111622] border border-slate-800/90 rounded-xl p-3.5 space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="package" class="w-3.5 h-3.5 text-amber-400"></i>
+            Sheet Layout &amp; Export
+          </h2>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Cell Size Mode</span>
+              <select id="selCellSize" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                <option value="auto" selected>Auto (Max Frame)</option>
+                <option value="32">32 × 32</option>
+                <option value="64">64 × 64</option>
+                <option value="128">128 × 128</option>
+                <option value="256">256 × 256</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Padding (px)</span>
+              <input id="inpPadding" type="number" min="0" max="32" value="2" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            </label>
+          </div>
+
+          <div id="customSizeRow" class="hidden grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Width (px)</span>
+              <input id="inpCustomW" type="number" min="8" max="2048" value="64" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Height (px)</span>
+              <input id="inpCustomH" type="number" min="8" max="2048" value="64" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Packing Layout</span>
+              <select id="selLayout" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                <option value="row" selected>Single Row</option>
+                <option value="grid">Grid Columns</option>
+                <option value="pot">Power-of-Two</option>
+              </select>
+            </label>
+            <label id="packColsWrap" class="hidden block">
+              <span class="text-[11px] text-slate-400">Columns</span>
+              <input id="inpPackCols" type="number" min="1" max="64" value="4" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Sprite Prefix</span>
+              <input id="inpPrefix" type="text" value="hero_run" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-slate-400">Atlas Format</span>
+              <select id="selAtlasFormat" class="mt-1 w-full rounded-md bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                <option value="hash" selected>PixiJS / Three.js</option>
+                <option value="phaser3">Phaser 3 Array</option>
+                <option value="simple">Simple Grid JSON</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Animation Preview, Packed Sheet & Frame Strip -->
+      <section class="lg:col-span-8 xl:col-span-9 space-y-4">
+        <!-- Top Row: Animation Player + Packed Output Sheet -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- Live Animation Preview -->
+          <div class="xl:col-span-5 bg-[#111622] border border-slate-800/90 rounded-xl p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="play-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                Animation Preview
+              </h2>
+              <div class="flex items-center gap-1">
+                <button id="bgBtnCheck" type="button" class="w-5 h-5 rounded checkerboard border border-indigo-400" title="Checkerboard"></button>
+                <button id="bgBtnDark" type="button" class="w-5 h-5 rounded bg-slate-950 border border-slate-700" title="Dark"></button>
+                <button id="bgBtnLight" type="button" class="w-5 h-5 rounded bg-slate-200 border border-slate-600" title="Light"></button>
+              </div>
+            </div>
+
+            <div id="animStage" class="checkerboard rounded-lg border border-slate-800 h-56 flex items-center justify-center relative overflow-hidden">
+              <canvas id="animCanvas" class="pixelated max-w-full max-h-full"></canvas>
+              <div id="animFrameBadge" class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 border border-slate-800 text-[11px] font-mono-code text-slate-300">
+                Frame 1 / 4
+              </div>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="mt-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1">
+                  <button id="btnPrevFrame" type="button" class="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Previous frame">
+                    <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button id="btnPlayPause" type="button" class="px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition flex items-center gap-1">
+                    <i id="playIcon" data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span id="playLabel">Pause</span>
+                  </button>
+                  <button id="btnNextFrame" type="button" class="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Next frame">
+                    <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2 text-[11px]">
+                  <label class="flex items-center gap-1 text-slate-300 cursor-pointer">
+                    <input id="chkPingPong" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+                    <span>Ping-Pong</span>
+                  </label>
+                  <label class="flex items-center gap-1 text-slate-300 cursor-pointer">
+                    <input id="chkOnionSkin" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+                    <span>Onion</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400 mb-0.5">
+                    <span>Speed</span>
+                    <span id="fpsReadout" class="font-mono-code text-slate-200">8 FPS</span>
+                  </div>
+                  <input id="fpsSlider" type="range" min="1" max="30" value="8" class="w-full accent-indigo-500" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] text-slate-400 mb-0.5">
+                    <span>Zoom</span>
+                    <span id="zoomReadout" class="font-mono-code text-slate-200">3×</span>
+                  </div>
+                  <input id="zoomSlider" type="range" min="1" max="6" step="0.5" value="3" class="w-full accent-cyan-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Packed Sprite Sheet Preview -->
+          <div class="xl:col-span-7 bg-[#111622] border border-slate-800/90 rounded-xl p-3.5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-400"></i>
+                Packed Sprite Sheet
+              </h2>
+              <div class="flex items-center gap-2 text-[11px] font-mono-code">
+                <span id="sheetDimsBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-cyan-300">0 × 0 px</span>
+                <span id="cellDimsBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">Cell: 0×0</span>
+                <label class="flex items-center gap-1 text-slate-400 font-sans cursor-pointer">
+                  <input id="chkShowGridOverlay" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+                  <span>Grid</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="checkerboard rounded-lg border border-slate-800 h-56 flex items-center justify-center overflow-auto p-3 relative">
+              <div class="relative inline-block">
+                <canvas id="sheetCanvas" class="pixelated block max-w-full max-h-48"></canvas>
+                <canvas id="sheetGridOverlay" class="absolute inset-0 pointer-events-none w-full h-full"></canvas>
+              </div>
+            </div>
+
+            <!-- Atlas JSON Preview Strip -->
+            <div class="mt-3 flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+              <div class="text-[11px] text-slate-400 truncate">
+                <span class="text-slate-200 font-medium">Atlas Ready:</span>
+                <span id="atlasSummaryText">4 frames · PixiJS / Three.js JSON</span>
+              </div>
+              <button id="btnCopyJson" type="button" class="shrink-0 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium transition flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy JSON</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Frame Strip Manager -->
+        <div class="bg-[#111622] border border-slate-800/90 rounded-xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="film" class="w-3.5 h-3.5 text-indigo-400"></i>
+              Frames (<span id="frameCountBadge">0</span>)
+            </h2>
+            <div class="flex items-center gap-2">
+              <button id="btnReverseFrames" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition">Reverse Order</button>
+              <button id="btnClearFrames" type="button" class="px-2.5 py-1 rounded-md bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/50 text-rose-300 text-[11px] font-medium transition">Clear All</button>
+            </div>
+          </div>
+
+          <div id="frameStrip" class="flex gap-2.5 overflow-x-auto pb-2 min-h-[120px]">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: NANO BANANA 3 STUDIO -->
+    <div id="viewNano" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left: Prompt Builder (Zero API / Free Web App Workflow) -->
+      <section class="lg:col-span-7 bg-[#111622] border border-slate-800/90 rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-1.5">
+              No API Key Needed
+            </span>
+            <h2 class="text-base font-semibold text-white">Nano Banana 3 Sprite Prompt Builder</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Craft a spatially consistent sprite grid prompt, run it directly in Gemini web app, then drop the downloaded PNG into the Sheet Editor.</p>
+          </div>
+          <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition flex items-center gap-1.5 shrink-0">
+            <span>Open Gemini</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block sm:col-span-2">
+            <span class="text-xs font-medium text-slate-300">Character / Subject Description</span>
+            <input id="nbSubject" type="text" value="cyberpunk courier cat wearing a neon cyan visor and dark jacket" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+          </label>
+
+          <label class="block">
+            <span class="text-xs font-medium text-slate-300">Art Style</span>
+            <select id="nbStyle" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+              <option value="crisp 16-bit pixel art with clean dark outlines, no anti-aliasing">16-bit Pixel Art</option>
+              <option value="PICO-8 retro pixel art with limited vibrant 16-color palette">PICO-8 Retro Pixel</option>
+              <option value="clean 2D hand-drawn indie game vector art with bold ink lines">2D Hand-Drawn Indie</option>
+              <option value="flat geometric vector game sprite with crisp cel shading">Flat Vector / Cel-Shaded</option>
+              <option value="isometric tactical RPG pixel art sprite">Isometric RPG Pixel</option>
+            </select>
+          </label>
+
+          <label class="block">
+            <span class="text-xs font-medium text-slate-300">Animation Action</span>
+            <select id="nbAction" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+              <option value="side-scrolling run cycle facing right (contact, down, passing, up)">Run Cycle (Side View)</option>
+              <option value="breathing idle loop facing right with subtle weapon/cloak motion">Idle Loop</option>
+              <option value="jump sequence (crouch anticipation, launch, mid-air apex, landing)">Jump Sequence</option>
+              <option value="melee slash attack sequence (wind-up, swing, impact smear, recovery)">Attack Combo</option>
+              <option value="4-direction top-down walk cycle (row 1 down, row 2 left, row 3 right, row 4 up)">4-Direction RPG Walk</option>
+            </select>
+          </label>
+
+          <label class="block">
+            <span class="text-xs font-medium text-slate-300">Grid Layout</span>
+            <select id="nbGrid" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+              <option value="4x1" selected>4 × 1 Horizontal Strip (4 frames)</option>
+              <option value="2x2">2 × 2 Grid (4 frames)</option>
+              <option value="4x2">4 × 2 Grid (8 frames)</option>
+              <option value="4x4">4 × 4 Grid (16 frames)</option>
+            </select>
+          </label>
+
+          <label class="block">
+            <span class="text-xs font-medium text-slate-300">Background Mode</span>
+            <select id="nbBgMode" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+              <option value="transparent" selected>Native Transparent Alpha (Nano Banana 3)</option>
+              <option value="chroma">Solid #00FF00 Chroma Key (Easy Slice)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Generated Prompt Box -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-300">Ready-to-Use Prompt</span>
+            <button id="btnCopyPrompt" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-medium transition flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Prompt</span>
+            </button>
+          </div>
+          <textarea id="nbPromptOutput" rows="5" class="w-full rounded-lg bg-slate-950 border border-slate-800 p-3 text-xs font-mono-code text-slate-200 leading-relaxed focus:border-indigo-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-3 text-xs text-slate-300 flex items-start gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-medium text-slate-200">Fast 2-Step Zero-API Workflow</p>
+            <p class="text-slate-400 mt-0.5">1. Paste this prompt (plus an optional reference character image) into Gemini web app using Nano Banana 3. 2. Download the image, switch to <strong class="text-slate-200">Sheet Editor → Slice as Grid</strong>, and drop it in—your columns and rows will sync automatically when you click below.</p>
+            <button id="btnSyncGridToEditor" type="button" class="mt-2 px-3 py-1 rounded-md bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-300 text-[11px] font-medium transition">
+              Apply Grid Settings to Sheet Editor &amp; Switch Tab
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Official Gemini API Direct Integration -->
+      <section class="lg:col-span-5 bg-[#111622] border border-slate-800/90 rounded-xl p-4 sm:p-5 space-y-4">
+        <div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mb-1.5">
+            Official Gemini API
+          </span>
+          <h2 class="text-base font-semibold text-white">Direct Nano Banana 3 Generation</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Optional direct connection using your own Google AI Studio API key (<span class="font-mono-code text-slate-300">gemini-nano-banana-3</span>). Your key stays in your browser and is only sent directly to Google's official API endpoint.</p>
+        </div>
+
+        <div class="space-y-3">
+          <label class="block">
+            <span class="text-xs font-medium text-slate-300">Google AI Studio API Key</span>
+            <input id="apiKeyInput" type="password" placeholder="AIza..." class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white font-mono-code focus:border-indigo-500 focus:outline-none" />
+          </label>
+
+          <label class="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer">
+            <input id="chkRememberKey" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-500" />
+            <span>Remember API key in this browser's local storage</span>
+          </label>
+
+          <!-- Optional Reference Image Upload -->
+          <div>
+            <span class="text-xs font-medium text-slate-300 block mb-1">Optional Reference Character Image</span>
+            <div class="flex items-center gap-2">
+              <input id="refImageInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              <button id="btnPickRefImage" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition flex items-center gap-1.5">
+                <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                <span>Choose Image</span>
+              </button>
+              <span id="refImageName" class="text-[11px] text-slate-400 truncate flex-1">None selected</span>
+              <button id="btnClearRefImage" type="button" class="hidden text-[11px] text-rose-400 hover:text-rose-300">Remove</button>
+            </div>
+          </div>
+
+          <button id="btnGenerateApi" type="button" class="w-full py-2.5 rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 disabled:opacity-50">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span id="btnGenerateApiLabel">Generate Sprite Sheet via Official API</span>
+          </button>
+
+          <div id="apiStatusBox" class="hidden rounded-lg p-3 text-xs border"></div>
+        </div>
+
+        <div class="border-t border-slate-800/80 pt-3 text-[11px] text-slate-400 space-y-1">
+          <p class="font-medium text-slate-300">Why no browser-cookie mode?</p>
+          <p>Connecting via extracted browser session cookies automates private web endpoints against Terms of Service and puts your Google account session at risk. Use either the free Prompt Builder workflow on the left or an official Google AI Studio key above.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-medium text-slate-100 shadow-xl transition"></div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // STATE
+      // ============================================================
+      const state = {
+        frames: [], // { id, name, canvas (raw HTMLCanvasElement), enabled: true }
+        lastGridSource: null, // HTMLImageElement or HTMLCanvasElement for re-slicing
+        importMode: 'frames', // 'frames' | 'grid'
+        removeBg: false,
+        autoCorner: true,
+        bgColor: '#00ff00',
+        bgTolerance: 32,
+        floodFill: true,
+        autoTrim: true,
+        anchor: 'bottom-center',
+        scaling: 'pixel',
+        cellSizeMode: 'auto',
+        customW: 64,
+        customH: 64,
+        padding: 2,
+        layout: 'row',
+        packCols: 4,
+        prefix: 'hero_run',
+        atlasFormat: 'hash',
+        showGridOverlay: true,
+        // Animation player
+        playing: true,
+        fps: 8,
+        zoom: 3,
+        pingPong: false,
+        onionSkin: false,
+        animIndex: 0,
+        animDir: 1,
+        animBackdrop: 'check',
+        // Processed output cache
+        processedFrames: [], // Array of HTMLCanvasElement (uniform cell size)
+        sheetWidth: 0,
+        sheetHeight: 0,
+        cellWidth: 0,
+        cellHeight: 0,
+        atlasData: null,
+        // Nano Banana 3 API ref image
+        refImageBase64: null,
+        refImageMime: null,
+      };
+
+      let rafId = null;
+      let lastTick = 0;
+      let toastTimer = null;
+      let frameIdCounter = 1;
+
+      // ============================================================
+      // DOM REFERENCES
+      // ============================================================
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        tabBtnStudio: $('tabBtnStudio'),
+        tabBtnNano: $('tabBtnNano'),
+        viewStudio: $('viewStudio'),
+        viewNano: $('viewNano'),
+        dropZone: $('dropZone'),
+        fileInput: $('fileInput'),
+        importModeFrames: $('importModeFrames'),
+        importModeGrid: $('importModeGrid'),
+        gridSlicerPanel: $('gridSlicerPanel'),
+        sliceCols: $('sliceCols'),
+        sliceRows: $('sliceRows'),
+        sliceMargin: $('sliceMargin'),
+        sliceGutter: $('sliceGutter'),
+        btnReslice: $('btnReslice'),
+        btnLoadDemoRunner: $('btnLoadDemoRunner'),
+        btnLoadDemoSlime: $('btnLoadDemoSlime'),
+        chkRemoveBg: $('chkRemoveBg'),
+        bgRemoveControls: $('bgRemoveControls'),
+        chkAutoCorner: $('chkAutoCorner'),
+        bgColorPicker: $('bgColorPicker'),
+        bgColorHex: $('bgColorHex'),
+        bgTolerance: $('bgTolerance'),
+        bgToleranceVal: $('bgToleranceVal'),
+        chkFloodFill: $('chkFloodFill'),
+        chkAutoTrim: $('chkAutoTrim'),
+        selAnchor: $('selAnchor'),
+        selScaling: $('selScaling'),
+        selCellSize: $('selCellSize'),
+        customSizeRow: $('customSizeRow'),
+        inpCustomW: $('inpCustomW'),
+        inpCustomH: $('inpCustomH'),
+        inpPadding: $('inpPadding'),
+        selLayout: $('selLayout'),
+        packColsWrap: $('packColsWrap'),
+        inpPackCols: $('inpPackCols'),
+        inpPrefix: $('inpPrefix'),
+        selAtlasFormat: $('selAtlasFormat'),
+        chkShowGridOverlay: $('chkShowGridOverlay'),
+        animStage: $('animStage'),
+        animCanvas: $('animCanvas'),
+        animFrameBadge: $('animFrameBadge'),
+        btnPrevFrame: $('btnPrevFrame'),
+        btnPlayPause: $('btnPlayPause'),
+        playIcon: $('playIcon'),
+        playLabel: $('playLabel'),
+        btnNextFrame: $('btnNextFrame'),
+        chkPingPong: $('chkPingPong'),
+        chkOnionSkin: $('chkOnionSkin'),
+        fpsSlider: $('fpsSlider'),
+        fpsReadout: $('fpsReadout'),
+        zoomSlider: $('zoomSlider'),
+        zoomReadout: $('zoomReadout'),
+        bgBtnCheck: $('bgBtnCheck'),
+        bgBtnDark: $('bgBtnDark'),
+        bgBtnLight: $('bgBtnLight'),
+        sheetCanvas: $('sheetCanvas'),
+        sheetGridOverlay: $('sheetGridOverlay'),
+        sheetDimsBadge: $('sheetDimsBadge'),
+        cellDimsBadge: $('cellDimsBadge'),
+        atlasSummaryText: $('atlasSummaryText'),
+        btnCopyJson: $('btnCopyJson'),
+        btnDownloadPng: $('btnDownloadPng'),
+        btnDownloadJson: $('btnDownloadJson'),
+        frameCountBadge: $('frameCountBadge'),
+        frameStrip: $('frameStrip'),
+        btnReverseFrames: $('btnReverseFrames'),
+        btnClearFrames: $('btnClearFrames'),
+        // Nano Banana 3 Studio
+        nbSubject: $('nbSubject'),
+        nbStyle: $('nbStyle'),
+        nbAction: $('nbAction'),
+        nbGrid: $('nbGrid'),
+        nbBgMode: $('nbBgMode'),
+        nbPromptOutput: $('nbPromptOutput'),
+        btnCopyPrompt: $('btnCopyPrompt'),
+        btnSyncGridToEditor: $('btnSyncGridToEditor'),
+        apiKeyInput: $('apiKeyInput'),
+        chkRememberKey: $('chkRememberKey'),
+        refImageInput: $('refImageInput'),
+        btnPickRefImage: $('btnPickRefImage'),
+        refImageName: $('refImageName'),
+        btnClearRefImage: $('btnClearRefImage'),
+        btnGenerateApi: $('btnGenerateApi'),
+        btnGenerateApiLabel: $('btnGenerateApiLabel'),
+        apiStatusBox: $('apiStatusBox'),
+        toast: $('toast'),
+      };
+
+      // ============================================================
+      // UTILITIES
+      // ============================================================
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2600);
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('Clipboard API unavailable');
+          }
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast(successMsg);
+          } catch {
+            showToast('Copy failed — please copy manually');
+          }
+          document.body.removeChild(ta);
+        }
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function nextPowerOfTwo(n) {
+        let p = 1;
+        while (p < n) p <<= 1;
+        return p;
+      }
+
+      // ============================================================
+      // PROCEDURAL DEMO SPRITES (CRISP PIXEL ART)
+      // ============================================================
+      function createPixelArtCanvas(grid, palette, scale = 4) {
+        const h = grid.length;
+        const w = grid[0].length;
+        const c = document.createElement('canvas');
+        c.width = w * scale;
+        c.height = h * scale;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const ch = grid[y][x];
+            if (ch !== '.' && palette[ch]) {
+              ctx.fillStyle = palette[ch];
+              ctx.fillRect(x * scale, y * scale, scale, scale);
+            }
+          }
+        }
+        return c;
+      }
+
+      function loadDemoRunner() {
+        const pal = {
+          K: '#0f172a', // outline
+          S: '#f8fafc', // fur/white
+          C: '#22d3ee', // neon cyan visor
+          B: '#6366f1', // jacket indigo
+          D: '#312e81', // jacket shadow
+          M: '#f43f5e', // scarf/accent
+          P: '#334155', // boots
+        };
+
+        const framesData = [
+          // Frame 1: stride wide
+          [
+            '.....KK..KK.....',
+            '....KSSKKSSK....',
+            '....KSSSSSSK....',
+            '....KSKCCCCK....',
+            '....KSSSSSSK....',
+            '...KMMMMMMMMK...',
+            '..KMMKBBBBK.....',
+            '..KK.KBBBBBK....',
+            '....KBBDBBBK....',
+            '....KBBBBBK.....',
+            '....KDDKDDK.....',
+            '...KPPK..KPPK...',
+            '..KPPK....KPPK..',
+            '..KKK......KKK..',
+            '................',
+            '................',
+          ],
+          // Frame 2: down / contact
+          [
+            '................',
+            '.....KK..KK.....',
+            '....KSSKKSSK....',
+            '....KSSSSSSK....',
+            '....KSKCCCCK....',
+            '....KSSSSSSK....',
+            '..KKMMMMMMMMK...',
+            '.KMM.KBBBBBK....',
+            '....KBBDBBBK....',
+            '....KBBBBBK.....',
+            '.....KDDDK......',
+            '....KPPKPPK.....',
+            '....KPPKPPK.....',
+            '....KKK.KKK.....',
+            '................',
+            '................',
+          ],
+          // Frame 3: passing
+          [
+            '.....KK..KK.....',
+            '....KSSKKSSK....',
+            '....KSSSSSSK....',
+            '....KSKCCCCK....',
+            '....KSSSSSSK....',
+            '...KMMMMMMMMK...',
+            '....KKBBBBK.....',
+            '.....KBBBBBK....',
+            '....KBBDBBBK....',
+            '.....KBBBBK.....',
+            '....KDD.KDDK....',
+            '....KPPK.KPPK...',
+            '...KPPK...KKK...',
+            '...KKK..........',
+            '................',
+            '................',
+          ],
+          // Frame 4: airborne / up
+          [
+            '....KSSKKSSK....',
+            '....KSSSSSSK....',
+            '....KSKCCCCK....',
+            '....KSSSSSSK....',
+            '..KKMMMMMMMMK...',
+            '.KMM.KBBBBK.....',
+            '....KBBBBBBK....',
+            '....KBBDBBK.....',
+            '....KDDKDDK.....',
+            '...KPPK..KPPK...',
+            '..KKK.....KPPK..',
+            '..........KKK...',
+            '................',
+            '................',
+            '................',
+            '................',
+          ],
+        ];
+
+        state.frames = framesData.map((grid, i) => ({
+          id: frameIdCounter++,
+          name: `runner_${String(i + 1).padStart(2, '0')}`,
+          canvas: createPixelArtCanvas(grid, pal, 4),
+          enabled: true,
+        }));
+        state.prefix = 'cyber_runner';
+        els.inpPrefix.value = state.prefix;
+        state.animIndex = 0;
+        rebuildAll();
+        showToast('Loaded 4-frame Cyber Runner demo');
+      }
+
+      function loadDemoSlime() {
+        const pal = {
+          K: '#064e3b',
+          G: '#10b981',
+          L: '#6ee7b7',
+          W: '#ffffff',
+          E: '#0f172a',
+        };
+        const framesData = [
+          // Idle
+          [
+            '................',
+            '................',
+            '................',
+            '.....KKKKKK.....',
+            '...KKLLLLGGKK...',
+            '..KLLGGGGGGGGK..',
+            '.KLGGWGGGWGGGGK.',
+            '.KGGGEGGGEGGGGK.',
+            '.KGGGGGGGGGGGGK.',
+            '.KGGGGGGGGGGGGK.',
+            '..KKKKKKKKKKKK..',
+            '................',
+          ],
+          // Squash
+          [
+            '................',
+            '................',
+            '................',
+            '................',
+            '................',
+            '...KKKKKKKKKK...',
+            '.KKLLLLGGGGGGKK.',
+            'KLLGGWGGGWGGGGGK',
+            'KGGGGEGGGEGGGGGK',
+            'KGGGGGGGGGGGGGGK',
+            '.KKKKKKKKKKKKKK.',
+            '................',
+          ],
+          // Jump stretch
+          [
+            '......KKKK......',
+            '....KKLLGGKK....',
+            '...KLLGGGGGGK...',
+            '...KLGWGGWGGK...',
+            '...KGGEGGEGGK...',
+            '...KGGGGGGGGK...',
+            '...KGGGGGGGGK...',
+            '....KGGGGGGK....',
+            '....KKKKKKKK....',
+            '................',
+            '................',
+            '................',
+          ],
+          // Mid-air float
+          [
+            '................',
+            '.....KKKKKK.....',
+            '...KKLLLLGGKK...',
+            '..KLLGGGGGGGGK..',
+            '..KLGWGGGWGGGK..',
+            '..KGGEGGGEGGGK..',
+            '..KGGGGGGGGGGK..',
+            '...KKKKKKKKKK...',
+            '................',
+            '................',
+            '................',
+            '................',
+          ],
+        ];
+        state.frames = framesData.map((grid, i) => ({
+          id: frameIdCounter++,
+          name: `slime_${String(i + 1).padStart(2, '0')}`,
+          canvas: createPixelArtCanvas(grid, pal, 4),
+          enabled: true,
+        }));
+        state.prefix = 'emerald_slime';
+        els.inpPrefix.value = state.prefix;
+        state.animIndex = 0;
+        rebuildAll();
+        showToast('Loaded 4-frame Slime Bounce demo');
+      }
+
+      // ============================================================
+      // IMAGE PROCESSING PIPELINE
+      // ============================================================
+      function cloneCanvas(src) {
+        const c = document.createElement('canvas');
+        c.width = src.width;
+        c.height = src.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(src, 0, 0);
+        return c;
+      }
+
+      function applyBackgroundRemoval(canvas) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+
+        let targetRgb;
+        if (state.autoCorner) {
+          targetRgb = [d[0], d[1], d[2]];
+        } else {
+          targetRgb = hexToRgb(state.bgColor);
+        }
+
+        const tol = state.bgTolerance;
+        const tolSq = tol * tol * 3;
+
+        const matches = (idx) => {
+          if (d[idx + 3] === 0) return true;
+          const dr = d[idx] - targetRgb[0];
+          const dg = d[idx + 1] - targetRgb[1];
+          const db = d[idx + 2] - targetRgb[2];
+          return (dr * dr + dg * dg + db * db) <= tolSq;
+        };
+
+        if (state.floodFill) {
+          const visited = new Uint8Array(w * h);
+          const queue = new Int32Array(w * h);
+          let head = 0;
+          let tail = 0;
+
+          const enqueue = (x, y) => {
+            const p = y * w + x;
+            if (visited[p]) return;
+            if (matches(p * 4)) {
+              visited[p] = 1;
+              queue[tail++] = p;
+            }
+          };
+
+          for (let x = 0; x < w; x++) {
+            enqueue(x, 0);
+            enqueue(x, h - 1);
+          }
+          for (let y = 0; y < h; y++) {
+            enqueue(0, y);
+            enqueue(w - 1, y);
+          }
+
+          while (head < tail) {
+            const p = queue[head++];
+            d[p * 4 + 3] = 0;
+            const x = p % w;
+            const y = (p - x) / w;
+            if (x > 0) enqueue(x - 1, y);
+            if (x < w - 1) enqueue(x + 1, y);
+            if (y > 0) enqueue(x, y - 1);
+            if (y < h - 1) enqueue(x, y + 1);
+          }
+        } else {
+          for (let i = 0; i < d.length; i += 4) {
+            if (matches(i)) {
+              d[i + 3] = 0;
+            }
+          }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
+      }
+
+      function trimCanvas(canvas) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const ctx = canvas.getContext('2d');
+        const d = ctx.getImageData(0, 0, w, h).data;
+
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const a = d[(y * w + x) * 4 + 3];
+            if (a > 8) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        if (maxX < minX || maxY < minY) {
+          return canvas; // fully transparent
+        }
+
+        const tw = maxX - minX + 1;
+        const th = maxY - minY + 1;
+        const out = document.createElement('canvas');
+        out.width = tw;
+        out.height = th;
+        out.getContext('2d').drawImage(canvas, minX, minY, tw, th, 0, 0, tw, th);
+        return out;
+      }
+
+      function sliceImageIntoFrames(img, baseName = 'frame') {
+        const cols = Math.max(1, parseInt(els.sliceCols.value, 10) || 4);
+        const rows = Math.max(1, parseInt(els.sliceRows.value, 10) || 1);
+        const margin = Math.max(0, parseInt(els.sliceMargin.value, 10) || 0);
+        const gutter = Math.max(0, parseInt(els.sliceGutter.value, 10) || 0);
+
+        const usableW = Math.max(1, img.width - margin * 2 - gutter * (cols - 1));
+        const usableH = Math.max(1, img.height - margin * 2 - gutter * (rows - 1));
+        const cellW = Math.floor(usableW / cols);
+        const cellH = Math.floor(usableH / rows);
+
+        if (cellW < 1 || cellH < 1) {
+          showToast('Grid parameters exceed image dimensions');
+          return;
+        }
+
+        const extracted = [];
+        let idx = 1;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const sx = margin + c * (cellW + gutter);
+            const sy = margin + r * (cellH + gutter);
+            const cellCanvas = document.createElement('canvas');
+            cellCanvas.width = cellW;
+            cellCanvas.height = cellH;
+            const ctx = cellCanvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, sx, sy, cellW, cellH, 0, 0, cellW, cellH);
+
+            // Check if cell has any visible pixels (skip completely empty trailing cells)
+            const data = ctx.getImageData(0, 0, cellW, cellH).data;
+            let hasPixels = false;
+            for (let i = 3; i < data.length; i += 4) {
+              if (data[i] > 8) { hasPixels = true; break; }
+            }
+            if (hasPixels) {
+              extracted.push({
+                id: frameIdCounter++,
+                name: `${baseName}_${String(idx).padStart(2, '0')}`,
+                canvas: cellCanvas,
+                enabled: true,
+              });
+              idx++;
+            }
+          }
+        }
+
+        if (extracted.length === 0) {
+          showToast('No visible pixels found in sliced cells');
+          return;
+        }
+
+        state.lastGridSource = img;
+        state.frames = extracted;
+        state.animIndex = 0;
+        els.btnReslice.disabled = false;
+        rebuildAll();
+        showToast(`Sliced ${extracted.length} frames (${cols}×${rows})`);
+      }
+
+      // ============================================================
+      // REBUILD PACKED SPRITE SHEET & ATLAS JSON
+      // ============================================================
+      function rebuildAll() {
+        const activeFrames = state.frames.filter((f) => f.enabled);
+
+        // 1. Preprocess each active frame (bg removal + optional trim)
+        const cleaned = activeFrames.map((f) => {
+          let c = cloneCanvas(f.canvas);
+          if (state.removeBg) {
+            c = applyBackgroundRemoval(c);
+          }
+          if (state.autoTrim) {
+            c = trimCanvas(c);
+          }
+          return { meta: f, canvas: c };
+        });
+
+        // 2. Determine target cell dimensions
+        let cellW = 64;
+        let cellH = 64;
+        if (cleaned.length > 0) {
+          if (state.cellSizeMode === 'auto') {
+            cellW = Math.max(...cleaned.map((x) => x.canvas.width), 1);
+            cellH = Math.max(...cleaned.map((x) => x.canvas.height), 1);
+          } else if (state.cellSizeMode === 'custom') {
+            cellW = Math.max(8, state.customW || 64);
+            cellH = Math.max(8, state.customH || 64);
+          } else {
+            const fixed = parseInt(state.cellSizeMode, 10) || 64;
+            cellW = fixed;
+            cellH = fixed;
+          }
+        }
+        state.cellWidth = cellW;
+        state.cellHeight = cellH;
+
+        // 3. Normalize each frame into uniform cellW x cellH canvas
+        const normalized = cleaned.map(({ meta, canvas }) => {
+          const out = document.createElement('canvas');
+          out.width = cellW;
+          out.height = cellH;
+          const ctx = out.getContext('2d');
+          ctx.imageSmoothingEnabled = state.scaling === 'smooth';
+
+          // Scale down if larger than cell, or fit proportionally
+          let dw = canvas.width;
+          let dh = canvas.height;
+          if (dw > cellW || dh > cellH) {
+            const ratio = Math.min(cellW / dw, cellH / dh);
+            dw = Math.max(1, Math.round(dw * ratio));
+            dh = Math.max(1, Math.round(dh * ratio));
+          }
+
+          let dx = 0;
+          let dy = 0;
+          if (state.anchor === 'bottom-center') {
+            dx = Math.floor((cellW - dw) / 2);
+            dy = cellH - dh;
+          } else if (state.anchor === 'center') {
+            dx = Math.floor((cellW - dw) / 2);
+            dy = Math.floor((cellH - dh) / 2);
+          }
+
+          ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, dx, dy, dw, dh);
+          return { meta, canvas: out };
+        });
+
+        state.processedFrames = normalized.map((x) => x.canvas);
+
+        // 4. Compute packed sheet geometry
+        const count = normalized.length;
+        const pad = Math.max(0, state.padding || 0);
+        let cols = count || 1;
+        let rows = 1;
+
+        if (count > 0) {
+          if (state.layout === 'grid') {
+            cols = Math.max(1, Math.min(count, state.packCols || 4));
+            rows = Math.ceil(count / cols);
+          } else if (state.layout === 'pot') {
+            cols = Math.max(1, Math.ceil(Math.sqrt(count)));
+            rows = Math.ceil(count / cols);
+          } else {
+            cols = count;
+            rows = 1;
+          }
+        }
+
+        let sheetW = count > 0 ? cols * cellW + (cols + 1) * pad : 64;
+        let sheetH = count > 0 ? rows * cellH + (rows + 1) * pad : 64;
+
+        if (state.layout === 'pot' && count > 0) {
+          sheetW = nextPowerOfTwo(sheetW);
+          sheetH = nextPowerOfTwo(sheetH);
+        }
+
+        state.sheetWidth = sheetW;
+        state.sheetHeight = sheetH;
+
+        // 5. Render packed sprite sheet canvas
+        const sCanvas = els.sheetCanvas;
+        sCanvas.width = sheetW;
+        sCanvas.height = sheetH;
+        const sCtx = sCanvas.getContext('2d');
+        sCtx.clearRect(0, 0, sheetW, sheetH);
+        sCtx.imageSmoothingEnabled = false;
+
+        // Grid overlay canvas
+        const gCanvas = els.sheetGridOverlay;
+        gCanvas.width = sheetW;
+        gCanvas.height = sheetH;
+        const gCtx = gCanvas.getContext('2d');
+        gCtx.clearRect(0, 0, sheetW, sheetH);
+
+        const rects = [];
+        normalized.forEach(({ meta, canvas }, i) => {
+          const c = i % cols;
+          const r = Math.floor(i / cols);
+          const x = pad + c * (cellW + pad);
+          const y = pad + r * (cellH + pad);
+          sCtx.drawImage(canvas, x, y);
+
+          if (state.showGridOverlay) {
+            gCtx.strokeStyle = 'rgba(99, 102, 241, 0.75)';
+            gCtx.lineWidth = Math.max(1, Math.round(Math.min(sheetW, sheetH) / 256));
+            gCtx.strokeRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+          }
+
+          rects.push({
+            key: `${state.prefix || 'sprite'}_${String(i).padStart(2, '0')}`,
+            sourceName: meta.name,
+            x, y, w: cellW, h: cellH,
+          });
+        });
+
+        // 6. Build Atlas JSON
+        state.atlasData = buildAtlasJson(rects, sheetW, sheetH, cellW, cellH, cols, rows);
+
+        // 7. Update UI Readouts
+        els.sheetDimsBadge.textContent = `${sheetW} × ${sheetH} px`;
+        els.cellDimsBadge.textContent = `Cell: ${cellW}×${cellH}`;
+        els.frameCountBadge.textContent = `${activeFrames.length} active / ${state.frames.length}`;
+        const fmtLabel = els.selAtlasFormat.options[els.selAtlasFormat.selectedIndex].text;
+        els.atlasSummaryText.textContent = `${count} frames · ${fmtLabel}`;
+
+        if (state.animIndex >= state.processedFrames.length) {
+          state.animIndex = 0;
+        }
+
+        renderFrameStrip();
+        drawAnimFrame();
+      }
+
+      function buildAtlasJson(rects, sheetW, sheetH, cellW, cellH, cols, rows) {
+        const imageName = `${state.prefix || 'spritesheet'}.png`;
+        if (state.atlasFormat === 'phaser3') {
+          return {
+            textures: [
+              {
+                image: imageName,
+                format: 'RGBA8888',
+                size: { w: sheetW, h: sheetH },
+                scale: 1,
+                frames: rects.map((r) => ({
+                  filename: `${r.key}.png`,
+                  rotated: false,
+                  trimmed: state.autoTrim,
+                  sourceSize: { w: r.w, h: r.h },
+                  spriteSourceSize: { x: 0, y: 0, w: r.w, h: r.h },
+                  frame: { x: r.x, y: r.y, w: r.w, h: r.h },
+                })),
+              },
+            ],
+          };
+        }
+
+        if (state.atlasFormat === 'simple') {
+          return {
+            image: imageName,
+            sheetSize: { width: sheetW, height: sheetH },
+            cellSize: { width: cellW, height: cellH },
+            columns: cols,
+            rows: rows,
+            padding: state.padding,
+            fps: state.fps,
+            frames: rects.map((r, i) => ({
+              index: i,
+              name: r.key,
+              x: r.x,
+              y: r.y,
+              w: r.w,
+              h: r.h,
+            })),
+          };
+        }
+
+        // Default: PixiJS / Three.js Hash format
+        const framesHash = {};
+        rects.forEach((r) => {
+          framesHash[`${r.key}.png`] = {
+            frame: { x: r.x, y: r.y, w: r.w, h: r.h },
+            rotated: false,
+            trimmed: state.autoTrim,
+            spriteSourceSize: { x: 0, y: 0, w: r.w, h: r.h },
+            sourceSize: { w: r.w, h: r.h },
+          };
+        });
+        return {
+          frames: framesHash,
+          animations: {
+            [state.prefix || 'anim']: rects.map((r) => `${r.key}.png`),
+          },
+          meta: {
+            app: 'SpriteForge',
+            image: imageName,
+            format: 'RGBA8888',
+            size: { w: sheetW, h: sheetH },
+            scale: '1',
+          },
+        };
+      }
+
+      // ============================================================
+      // FRAME STRIP UI
+      // ============================================================
+      function renderFrameStrip() {
+        els.frameStrip.innerHTML = '';
+        if (state.frames.length === 0) {
+          els.frameStrip.innerHTML = `
+            <div class="w-full flex flex-col items-center justify-center py-6 text-slate-500 text-xs">
+              <p>No frames loaded yet. Drop images above or load a demo sprite.</p>
+            </div>`;
+          return;
+        }
+
+        state.frames.forEach((frame, idx) => {
+          const card = document.createElement('div');
+          card.className = `shrink-0 w-28 rounded-lg border p-2 flex flex-col gap-1.5 transition ${
+            frame.enabled
+              ? 'bg-slate-900/90 border-slate-700/90'
+              : 'bg-slate-950/60 border-slate-800/60 opacity-50'
+          }`;
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'checkerboard rounded h-16 flex items-center justify-center overflow-hidden relative';
+          const thumb = document.createElement('canvas');
+          thumb.width = frame.canvas.width;
+          thumb.height = frame.canvas.height;
+          thumb.className = 'pixelated max-w-full max-h-full';
+          thumb.getContext('2d').drawImage(frame.canvas, 0, 0);
+          thumbWrap.appendChild(thumb);
+
+          const badge = document.createElement('span');
+          badge.className = 'absolute top-1 left-1 px-1 py-0.2 rounded bg-slate-950/85 text-[10px] font-mono-code text-slate-300';
+          badge.textContent = `#${idx + 1}`;
+          thumbWrap.appendChild(badge);
+
+          const controls = document.createElement('div');
+          controls.className = 'flex items-center justify-between gap-1';
+
+          const mkBtn = (label, title, onClick, extraCls = '') => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.title = title;
+            b.textContent = label;
+            b.className = `px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition ${extraCls}`;
+            b.addEventListener('click', onClick);
+            return b;
+          };
+
+          controls.appendChild(mkBtn('◀', 'Move left', () => {
+            if (idx > 0) {
+              [state.frames[idx - 1], state.frames[idx]] = [state.frames[idx], state.frames[idx - 1]];
+              rebuildAll();
+            }
+          }));
+
+          controls.appendChild(mkBtn('▶', 'Move right', () => {
+            if (idx < state.frames.length - 1) {
+              [state.frames[idx + 1], state.frames[idx]] = [state.frames[idx], state.frames[idx + 1]];
+              rebuildAll();
+            }
+          }));
+
+          controls.appendChild(mkBtn(frame.enabled ? 'On' : 'Off', 'Toggle include', () => {
+            frame.enabled = !frame.enabled;
+            rebuildAll();
+          }, frame.enabled ? 'text-emerald-300' : 'text-slate-400'));
+
+          controls.appendChild(mkBtn('×', 'Delete frame', () => {
+            state.frames.splice(idx, 1);
+            rebuildAll();
+          }, 'hover:bg-rose-700 text-rose-300'));
+
+          card.appendChild(thumbWrap);
+          card.appendChild(controls);
+          els.frameStrip.appendChild(card);
+        });
+      }
+
+      // ============================================================
+      // LIVE ANIMATION LOOP
+      // ============================================================
+      function drawAnimFrame() {
+        const frames = state.processedFrames;
+        const canvas = els.animCanvas;
+        const ctx = canvas.getContext('2d');
+
+        if (frames.length === 0) {
+          canvas.width = 64;
+          canvas.height = 64;
+          ctx.clearRect(0, 0, 64, 64);
+          els.animFrameBadge.textContent = 'No frames';
+          return;
+        }
+
+        const idx = Math.max(0, Math.min(state.animIndex, frames.length - 1));
+        const curr = frames[idx];
+        const scale = state.zoom;
+        const w = Math.max(1, Math.round(curr.width * scale));
+        const h = Math.max(1, Math.round(curr.height * scale));
+
+        canvas.width = w;
+        canvas.height = h;
+        ctx.clearRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = state.scaling === 'smooth';
+
+        if (state.onionSkin && frames.length > 1) {
+          const prevIdx = (idx - 1 + frames.length) % frames.length;
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.drawImage(frames[prevIdx], 0, 0, w, h);
+          ctx.restore();
+        }
+
+        ctx.drawImage(curr, 0, 0, w, h);
+        els.animFrameBadge.textContent = `Frame ${idx + 1} / ${frames.length}`;
+      }
+
+      function stepAnimation(direction = 1) {
+        const n = state.processedFrames.length;
+        if (n <= 1) return;
+        if (state.pingPong) {
+          let next = state.animIndex + state.animDir;
+          if (next >= n) {
+            state.animDir = -1;
+            next = n - 2;
+          } else if (next < 0) {
+            state.animDir = 1;
+            next = 1;
+          }
+          state.animIndex = next;
+        } else {
+          state.animIndex = (state.animIndex + direction + n) % n;
+        }
+        drawAnimFrame();
+      }
+
+      function animLoop(ts) {
+        if (state.playing && state.processedFrames.length > 1) {
+          const interval = 1000 / Math.max(1, state.fps);
+          if (ts - lastTick >= interval) {
+            lastTick = ts;
+            stepAnimation(1);
+          }
+        }
+        rafId = requestAnimationFrame(animLoop);
+      }
+
+      // ============================================================
+      // FILE IMPORT HANDLER
+      // ============================================================
+      function handleFiles(fileList) {
+        const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) {
+          showToast('Please select PNG, JPG, or WebP images');
+          return;
+        }
+
+        if (state.importMode === 'grid') {
+          const file = files[0];
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const cleanName = file.name.replace(/\.[^.]+$/, '');
+            sliceImageIntoFrames(img, cleanName);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            showToast('Could not decode image file');
+          };
+          img.src = url;
+          return;
+        }
+
+        // Pack individual frames
+        files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        let loaded = 0;
+        const newFrames = new Array(files.length);
+
+        files.forEach((file, i) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            c.getContext('2d').drawImage(img, 0, 0);
+            newFrames[i] = {
+              id: frameIdCounter++,
+              name: file.name.replace(/\.[^.]+$/, ''),
+              canvas: c,
+              enabled: true,
+            };
+            loaded++;
+            if (loaded === files.length) {
+              state.frames.push(...newFrames.filter(Boolean));
+              rebuildAll();
+              showToast(`Added ${files.length} frame${files.length > 1 ? 's' : ''}`);
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            loaded++;
+          };
+          img.src = url;
+        });
+      }
+
+      // ============================================================
+      // NANO BANANA 3 PROMPT BUILDER & OFFICIAL API
+      // ============================================================
+      function updateNanoPrompt() {
+        const subject = els.nbSubject.value.trim() || 'fantasy knight character';
+        const style = els.nbStyle.value;
+        const action = els.nbAction.value;
+        const gridVal = els.nbGrid.value;
+        const [cols, rows] = gridVal.split('x').map(Number);
+        const total = cols * rows;
+        const bgInstruction = els.nbBgMode.value === 'transparent'
+          ? 'Pure transparent alpha background, zero drop shadows or floor planes, clean crisp sprite edges.'
+          : 'Flat uniform #00FF00 bright green chroma-key background with zero shadows or gradients.';
+
+        const prompt =
+          `Create a 2D game sprite sheet arranged in an exact ${cols} columns by ${rows} rows uniform grid (${total} equal cells, no borders, no grid lines, no labels, no text). ` +
+          `Subject: ${subject}. ` +
+          `Art style: ${style}. ` +
+          `Animation frames left-to-right, top-to-bottom: ${action}. ` +
+          `Keep exact character proportions, outfit colors, scale, and baseline alignment identical across every cell. ` +
+          bgInstruction;
+
+        els.nbPromptOutput.value = prompt;
+      }
+
+      function setApiStatus(type, msg) {
+        els.apiStatusBox.classList.remove('hidden', 'bg-rose-950/50', 'border-rose-800', 'text-rose-200', 'bg-emerald-950/50', 'border-emerald-800', 'text-emerald-200', 'bg-slate-900', 'border-slate-700', 'text-slate-300');
+        if (type === 'error') {
+          els.apiStatusBox.classList.add('bg-rose-950/50', 'border-rose-800', 'text-rose-200');
+        } else if (type === 'success') {
+          els.apiStatusBox.classList.add('bg-emerald-950/50', 'border-emerald-800', 'text-emerald-200');
+        } else {
+          els.apiStatusBox.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-300');
+        }
+        els.apiStatusBox.textContent = msg;
+      }
+
+      async function generateViaOfficialApi() {
+        const apiKey = els.apiKeyInput.value.trim();
+        const prompt = els.nbPromptOutput.value.trim();
+        if (!apiKey) {
+          setApiStatus('error', 'Enter your Google AI Studio API key first, or copy the prompt on the left into gemini.google.com for free.');
+          return;
+        }
+        if (!prompt) {
+          setApiStatus('error', 'Prompt cannot be empty.');
+          return;
+        }
+
+        els.btnGenerateApi.disabled = true;
+        els.btnGenerateApiLabel.textContent = 'Generating with Nano Banana 3...';
+        setApiStatus('info', 'Sending request to official Gemini API (gemini-nano-banana-3)...');
+
+        try {
+          const parts = [{ text: prompt }];
+          if (state.refImageBase64 && state.refImageMime) {
+            parts.push({
+              inlineData: {
+                mimeType: state.refImageMime,
+                data: state.refImageBase64,
+              },
+            });
+          }
+
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                responseModalities: ['IMAGE'],
+              },
+            }),
+          });
+
+          const data = await res.json();
+          if (!res.ok) {
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            throw new Error(errMsg);
+          }
+
+          const respParts = data?.candidates?.[0]?.content?.parts || [];
+          const imgPart = respParts.find((p) => p.inlineData && p.inlineData.data);
+          if (!imgPart) {
+            throw new Error('Model returned no image data. Try simplifying the prompt or verifying your API tier.');
+          }
+
+          const mime = imgPart.inlineData.mimeType || 'image/png';
+          const dataUri = `data:${mime};base64,${imgPart.inlineData.data}`;
+
+          const img = new Image();
+          img.onload = () => {
+            const [cols, rows] = els.nbGrid.value.split('x').map(Number);
+            els.sliceCols.value = cols;
+            els.sliceRows.value = rows;
+            setImportMode('grid');
+            if (els.nbBgMode.value === 'chroma') {
+              state.removeBg = true;
+              els.chkRemoveBg.checked = true;
+              els.bgRemoveControls.classList.remove('hidden');
+            }
+            sliceImageIntoFrames(img, 'nanobanana3');
+            switchTab('studio');
+            setApiStatus('success', 'Sprite sheet generated and sliced in the Sheet Editor.');
+          };
+          img.onerror = () => {
+            setApiStatus('error', 'Failed to decode returned image.');
+          };
+          img.src = dataUri;
+        } catch (err) {
+          setApiStatus('error', `API Error: ${err.message}`);
+        } finally {
+          els.btnGenerateApi.disabled = false;
+          els.btnGenerateApiLabel.textContent = 'Generate Sprite Sheet via Official API';
+        }
+      }
+
+      // ============================================================
+      // NAVIGATION & EVENT BINDINGS
+      // ============================================================
+      function switchTab(tab) {
+        if (tab === 'studio') {
+          els.viewStudio.classList.remove('hidden');
+          els.viewNano.classList.add('hidden');
+          els.tabBtnStudio.classList.add('bg-indigo-600', 'text-white');
+          els.tabBtnStudio.classList.remove('text-slate-300');
+          els.tabBtnNano.classList.remove('bg-indigo-600', 'text-white');
+          els.tabBtnNano.classList.add('text-slate-300');
+        } else {
+          els.viewNano.classList.remove('hidden');
+          els.viewStudio.classList.add('hidden');
+          els.tabBtnNano.classList.add('bg-indigo-600', 'text-white');
+          els.tabBtnNano.classList.remove('text-slate-300');
+          els.tabBtnStudio.classList.remove('bg-indigo-600', 'text-white');
+          els.tabBtnStudio.classList.add('text-slate-300');
+        }
+      }
+
+      function setImportMode(mode) {
+        state.importMode = mode;
+        if (mode === 'grid') {
+          els.importModeGrid.classList.add('bg-indigo-600', 'text-white');
+          els.importModeGrid.classList.remove('text-slate-400');
+          els.importModeFrames.classList.remove('bg-indigo-600', 'text-white');
+          els.importModeFrames.classList.add('text-slate-400');
+          els.gridSlicerPanel.classList.remove('hidden');
+        } else {
+          els.importModeFrames.classList.add('bg-indigo-600', 'text-white');
+          els.importModeFrames.classList.remove('text-slate-400');
+          els.importModeGrid.classList.remove('bg-indigo-600', 'text-white');
+          els.importModeGrid.classList.add('text-slate-400');
+          els.gridSlicerPanel.classList.add('hidden');
+        }
+      }
+
+      function setBackdrop(type) {
+        state.animBackdrop = type;
+        els.animStage.classList.remove('checkerboard', 'bg-slate-950', 'bg-slate-200');
+        [els.bgBtnCheck, els.bgBtnDark, els.bgBtnLight].forEach((b) => b.classList.remove('border-indigo-400'));
+        if (type === 'check') {
+          els.animStage.classList.add('checkerboard');
+          els.bgBtnCheck.classList.add('border-indigo-400');
+        } else if (type === 'dark') {
+          els.animStage.classList.add('bg-slate-950');
+          els.bgBtnDark.classList.add('border-indigo-400');
+        } else {
+          els.animStage.classList.add('bg-slate-200');
+          els.bgBtnLight.classList.add('border-indigo-400');
+        }
+      }
+
+      function bindEvents() {
+        els.tabBtnStudio.addEventListener('click', () => switchTab('studio'));
+        els.tabBtnNano.addEventListener('click', () => switchTab('nano'));
+
+        // Dropzone
+        els.dropZone.addEventListener('click', () => els.fileInput.click());
+        els.fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length) {
+            handleFiles(e.target.files);
+            e.target.value = '';
+          }
+        });
+        els.dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          els.dropZone.classList.add('border-indigo-400', 'bg-indigo-950/30');
+        });
+        els.dropZone.addEventListener('dragleave', () => {
+          els.dropZone.classList.remove('border-indigo-400', 'bg-indigo-950/30');
+        });
+        els.dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          els.dropZone.classList.remove('border-indigo-400', 'bg-indigo-950/30');
+          if (e.dataTransfer.files && e.dataTransfer.files.length) {
+            handleFiles(e.dataTransfer.files);
+          }
+        });
+
+        els.importModeFrames.addEventListener('click', () => setImportMode('frames'));
+        els.importModeGrid.addEventListener('click', () => setImportMode('grid'));
+        els.btnReslice.disabled = true;
+        els.btnReslice.addEventListener('click', () => {
+          if (state.lastGridSource) {
+            sliceImageIntoFrames(state.lastGridSource, state.prefix || 'frame');
+          }
+        });
+
+        els.btnLoadDemoRunner.addEventListener('click', loadDemoRunner);
+        els.btnLoadDemoSlime.addEventListener('click', loadDemoSlime);
+
+        // Cleanup & Packing
+        els.chkRemoveBg.addEventListener('change', (e) => {
+          state.removeBg = e.target.checked;
+          els.bgRemoveControls.classList.toggle('hidden', !state.removeBg);
+          rebuildAll();
+        });
+        els.chkAutoCorner.addEventListener('change', (e) => {
+          state.autoCorner = e.target.checked;
+          rebuildAll();
+        });
+        els.bgColorPicker.addEventListener('input', (e) => {
+          state.bgColor = e.target.value;
+          els.bgColorHex.textContent = e.target.value;
+          if (state.autoCorner) {
+            state.autoCorner = false;
+            els.chkAutoCorner.checked = false;
+          }
+          rebuildAll();
+        });
+        els.bgTolerance.addEventListener('input', (e) => {
+          state.bgTolerance = parseInt(e.target.value, 10);
+          els.bgToleranceVal.textContent = state.bgTolerance;
+          rebuildAll();
+        });
+        els.chkFloodFill.addEventListener('change', (e) => {
+          state.floodFill = e.target.checked;
+          rebuildAll();
+        });
+        els.chkAutoTrim.addEventListener('change', (e) => {
+          state.autoTrim = e.target.checked;
+          rebuildAll();
+        });
+        els.selAnchor.addEventListener('change', (e) => {
+          state.anchor = e.target.value;
+          rebuildAll();
+        });
+        els.selScaling.addEventListener('change', (e) => {
+          state.scaling = e.target.value;
+          els.sheetCanvas.classList.toggle('pixelated', state.scaling === 'pixel');
+          els.animCanvas.classList.toggle('pixelated', state.scaling === 'pixel');
+          rebuildAll();
+        });
+        els.selCellSize.addEventListener('change', (e) => {
+          state.cellSizeMode = e.target.value;
+          els.customSizeRow.classList.toggle('hidden', state.cellSizeMode !== 'custom');
+          rebuildAll();
+        });
+        els.inpCustomW.addEventListener('input', (e) => {
+          state.customW = parseInt(e.target.value, 10) || 64;
+          rebuildAll();
+        });
+        els.inpCustomH.addEventListener('input', (e) => {
+          state.customH = parseInt(e.target.value, 10) || 64;
+          rebuildAll();
+        });
+        els.inpPadding.addEventListener('input', (e) => {
+          state.padding = Math.max(0, parseInt(e.target.value, 10) || 0);
+          rebuildAll();
+        });
+        els.selLayout.addEventListener('change', (e) => {
+          state.layout = e.target.value;
+          els.packColsWrap.classList.toggle('hidden', state.layout !== 'grid');
+          rebuildAll();
+        });
+        els.inpPackCols.addEventListener('input', (e) => {
+          state.packCols = Math.max(1, parseInt(e.target.value, 10) || 4);
+          rebuildAll();
+        });
+        els.inpPrefix.addEventListener('input', (e) => {
+          state.prefix = e.target.value.trim() || 'sprite';
+          rebuildAll();
+        });
+        els.selAtlasFormat.addEventListener('change', (e) => {
+          state.atlasFormat = e.target.value;
+          rebuildAll();
+        });
+        els.chkShowGridOverlay.addEventListener('change', (e) => {
+          state.showGridOverlay = e.target.checked;
+          rebuildAll();
+        });
+
+        // Animation Player
+        els.btnPlayPause.addEventListener('click', () => {
+          state.playing = !state.playing;
+          els.playLabel.textContent = state.playing ? 'Pause' : 'Play';
+          els.playIcon.setAttribute('data-lucide', state.playing ? 'pause' : 'play');
+          if (window.lucide) lucide.createIcons();
+        });
+        els.btnPrevFrame.addEventListener('click', () => {
+          state.playing = false;
+          els.playLabel.textContent = 'Play';
+          stepAnimation(-1);
+        });
+        els.btnNextFrame.addEventListener('click', () => {
+          state.playing = false;
+          els.playLabel.textContent = 'Play';
+          stepAnimation(1);
+        });
+        els.chkPingPong.addEventListener('change', (e) => { state.pingPong = e.target.checked; });
+        els.chkOnionSkin.addEventListener('change', (e) => {
+          state.onionSkin = e.target.checked;
+          drawAnimFrame();
+        });
+        els.fpsSlider.addEventListener('input', (e) => {
+          state.fps = parseInt(e.target.value, 10);
+          els.fpsReadout.textContent = `${state.fps} FPS`;
+          rebuildAll();
+        });
+        els.zoomSlider.addEventListener('input', (e) => {
+          state.zoom = parseFloat(e.target.value);
+          els.zoomReadout.textContent = `${state.zoom}×`;
+          drawAnimFrame();
+        });
+        els.bgBtnCheck.addEventListener('click', () => setBackdrop('check'));
+        els.bgBtnDark.addEventListener('click', () => setBackdrop('dark'));
+        els.bgBtnLight.addEventListener('click', () => setBackdrop('light'));
+
+        // Frame Strip Bulk Actions
+        els.btnReverseFrames.addEventListener('click', () => {
+          state.frames.reverse();
+          rebuildAll();
+          showToast('Reversed frame order');
+        });
+        els.btnClearFrames.addEventListener('click', () => {
+          state.frames = [];
+          state.lastGridSource = null;
+          els.btnReslice.disabled = true;
+          rebuildAll();
+          showToast('Cleared all frames');
+        });
+
+        // Export
+        els.btnDownloadPng.addEventListener('click', () => {
+          if (state.processedFrames.length === 0) {
+            showToast('Add at least one frame before exporting');
+            return;
+          }
+          const link = document.createElement('a');
+          link.download = `${state.prefix || 'spritesheet'}.png`;
+          link.href = els.sheetCanvas.toDataURL('image/png');
+          link.click();
+          showToast(`Downloaded ${link.download}`);
+        });
+
+        els.btnDownloadJson.addEventListener('click', () => {
+          if (!state.atlasData || state.processedFrames.length === 0) {
+            showToast('Add at least one frame before exporting');
+            return;
+          }
+          const blob = new Blob([JSON.stringify(state.atlasData, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.download = `${state.prefix || 'spritesheet'}.json`;
+          link.href = url;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${link.download}`);
+        });
+
+        els.btnCopyJson.addEventListener('click', () => {
+          if (!state.atlasData) return;
+          copyText(JSON.stringify(state.atlasData, null, 2), 'Copied Atlas JSON to clipboard');
+        });
+
+        // Nano Banana 3 Prompt Builder
+        [els.nbSubject, els.nbStyle, els.nbAction, els.nbGrid, els.nbBgMode].forEach((el) => {
+          el.addEventListener('input', updateNanoPrompt);
+          el.addEventListener('change', updateNanoPrompt);
+        });
+        els.btnCopyPrompt.addEventListener('click', () => {
+          copyText(els.nbPromptOutput.value, 'Copied Nano Banana 3 prompt');
+        });
+        els.btnSyncGridToEditor.addEventListener('click', () => {
+          const [cols, rows] = els.nbGrid.value.split('x').map(Number);
+          els.sliceCols.value = cols;
+          els.sliceRows.value = rows;
+          setImportMode('grid');
+          if (els.nbBgMode.value === 'chroma') {
+            state.removeBg = true;
+            els.chkRemoveBg.checked = true;
+            els.bgRemoveControls.classList.remove('hidden');
+            rebuildAll();
+          }
+          switchTab('studio');
+          showToast(`Grid slicer set to ${cols}×${rows} — drop your Nano Banana 3 PNG`);
+        });
+
+        // API Key Persistence (safe try/catch)
+        try {
+          const savedKey = localStorage.getItem('spriteforge_gemini_key');
+          if (savedKey) {
+            els.apiKeyInput.value = savedKey;
+            els.chkRememberKey.checked = true;
+          }
+        } catch {}
+
+        const syncKeyStorage = () => {
+          try {
+            if (els.chkRememberKey.checked && els.apiKeyInput.value.trim()) {
+              localStorage.setItem('spriteforge_gemini_key', els.apiKeyInput.value.trim());
+            } else {
+              localStorage.removeItem('spriteforge_gemini_key');
+            }
+          } catch {}
+        };
+        els.chkRememberKey.addEventListener('change', syncKeyStorage);
+        els.apiKeyInput.addEventListener('change', syncKeyStorage);
+
+        // Reference Image for API
+        els.btnPickRefImage.addEventListener('click', () => els.refImageInput.click());
+        els.refImageInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const commaIdx = res.indexOf(',');
+            if (commaIdx !== -1) {
+              state.refImageBase64 = res.slice(commaIdx + 1);
+              state.refImageMime = file.type || 'image/png';
+              els.refImageName.textContent = file.name;
+              els.btnClearRefImage.classList.remove('hidden');
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        els.btnClearRefImage.addEventListener('click', () => {
+          state.refImageBase64 = null;
+          state.refImageMime = null;
+          els.refImageInput.value = '';
+          els.refImageName.textContent = 'None selected';
+          els.btnClearRefImage.classList.add('hidden');
+        });
+        els.btnGenerateApi.addEventListener('click', generateViaOfficialApi);
+      }
+
+      // ============================================================
+      // INIT
+      // ============================================================
+      function init() {
+        if (window.lucide) lucide.createIcons();
+        bindEvents();
+        updateNanoPrompt();
+        loadDemoRunner();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(animLoop);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>

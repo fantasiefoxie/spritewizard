@@ -1,0 +1,6 @@
+{
+  "name": "Sprite Wizard",
+  "description": "Sprite sheet builder, grid slicer, live frame animator, atlas JSON exporter, and Nano Banana 3 prompt studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
